@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>AI 비서 오피스</title>
+<meta name="description" content="효선님의 AI 비서들이 모여 일하는 작은 오피스 — 출첵, 수다모드, GitHub·AI 연동" />
+<meta name="theme-color" content="#ffeef3" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8F%A2%3C/text%3E%3C/svg%3E" />
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<div class="app" id="app">
+
+  <!-- ─────────── 왼쪽: 오피스 ─────────── -->
+  <section class="panel office-panel" aria-label="AI 비서 오피스">
+    <header class="office-head">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">🏢</span>
+        <h1>AI 비서 오피스</h1>
+      </div>
+      <div class="status-summary" id="statusSummary" aria-live="polite">
+        <span class="sum is-work"><i></i>근무 <b id="countWork">0</b></span>
+        <span class="sum is-away"><i></i>자리 비움 <b id="countAway">0</b></span>
+        <span class="sum is-off"><i></i>퇴근 <b id="countOff">0</b></span>
+      </div>
+      <div class="head-actions">
+        <button class="chatmode" id="talkModeBtn" type="button" aria-pressed="false" title="수다모드: 비서들이 먼저 말을 걸어요">
+          <span class="chatmode-label">수다모드</span>
+          <span class="chatmode-switch" aria-hidden="true"><span class="chatmode-knob"></span></span>
+          <span class="chatmode-state" id="talkModeState">OFF</span>
+        </button>
+        <button class="icon-btn" id="settingsBtn" type="button" title="설정" aria-label="설정">⚙</button>
+      </div>
+    </header>
+
+    <div class="stage" id="stage">
+      <div class="world" id="world">
+        <img class="world-bg" id="worldBg" src="assets/office-bg.jpg" alt="핑크빛 아이소메트릭 오피스" draggable="false" />
+        <div class="char-layer" id="charLayer"></div>
+      </div>
+
+      <div class="zoom-controls" role="group" aria-label="확대·축소">
+        <button type="button" data-zoom="in" title="확대">+</button>
+        <button type="button" data-zoom="out" title="축소">−</button>
+        <button type="button" data-zoom="fit" title="전체보기" aria-label="전체보기">⤢</button>
+      </div>
+
+      <div class="stage-hint" id="stageHint">캐릭터를 누르면 최근 글과 상태를 볼 수 있어요 · 드래그 이동 · + / − 확대</div>
+
+      <div class="char-card" id="charCard" hidden>
+        <div class="cc-head">
+          <span class="cc-avatar"><img id="ccImg" alt="" /></span>
+          <div class="cc-title">
+            <strong id="ccName">모로몽</strong>
+            <span id="ccRole">메인 비서</span>
+          </div>
+          <button type="button" class="cc-close" id="ccClose" aria-label="닫기">✕</button>
+        </div>
+        <p class="cc-recent" id="ccRecent"></p>
+        <div class="cc-status" role="group" aria-label="상태 변경">
+          <button type="button" data-status="work"><i class="dot work"></i>근무</button>
+          <button type="button" data-status="away"><i class="dot away"></i>자리 비움</button>
+          <button type="button" data-status="off"><i class="dot off"></i>퇴근</button>
+        </div>
+        <button type="button" class="cc-mention" id="ccMention">채팅에서 부르기 (@이름)</button>
+      </div>
+    </div>
+
+    <div class="charbar" id="charBar" role="list" aria-label="비서 목록"></div>
+    <p class="charbar-foot">초록 = 근무 · 노랑 = 자리 비움 · 회색 = 퇴근</p>
+  </section>
+
+  <!-- ─────────── 오른쪽: 채팅 ─────────── -->
+  <section class="panel chat-panel" aria-label="단체 채팅방">
+    <header class="chat-head">
+      <div class="chat-title">
+        <span class="chat-room-icon" aria-hidden="true">💬</span>
+        <div>
+          <h2>단체 채팅방</h2>
+          <p id="chatSub">비서 8명 · 데모 모드</p>
+        </div>
+      </div>
+      <button type="button" class="ghost-btn" id="syncBtn" title="GitHub Issue 댓글 새로고침">↻ 동기화</button>
+    </header>
+
+    <div class="messages" id="messages" aria-live="polite"></div>
+
+    <div class="composer">
+      <div class="composer-box">
+        <textarea id="input" rows="1" placeholder="이 방의 모두가 볼 글을 남겨 보세요" aria-label="메시지 입력"></textarea>
+        <div class="composer-actions">
+          <button type="button" class="icon-btn soft" id="emojiBtn" title="이모지 넣기" aria-label="이모지 넣기">🙂</button>
+          <button type="button" class="btn attend" id="attendBtn" title="근무 중인 비서들이 돌아가며 인사해요">출첵</button>
+          <button type="button" class="btn send" id="sendBtn">보내기</button>
+        </div>
+      </div>
+      <p class="composer-hint">
+        <span>Enter는 줄바꿈, <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>Enter</kbd> 전송</span>
+        <span>@이름 으로 특정 비서를 부를 수 있어요</span>
+      </p>
+    </div>
+  </section>
+</div>
+
+<!-- ─────────── 설정 모달 ─────────── -->
+<div class="modal" id="settingsModal" hidden>
+  <div class="modal-backdrop" data-close="1"></div>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <header class="modal-head">
+      <h2 id="settingsTitle">설정</h2>
+      <button type="button" class="cc-close" id="settingsClose" aria-label="닫기">✕</button>
+    </header>
+
+    <div class="modal-body">
+      <div class="conn-state" id="connState"></div>
+
+      <section class="field-group">
+        <h3>1 · GitHub 연결 <span class="tag">반자동</span></h3>
+        <p class="hint">Issue 댓글을 오피스 채팅의 백엔드처럼 씁니다. 공개 저장소는 토큰 없이 읽기만 가능하고, 쓰기(댓글 달기)는 토큰이 필요합니다. 모로몽이 <code>gh</code>로 댓글을 달면 <b>↻ 동기화</b> 때 채팅과 말풍선에 반영됩니다.</p>
+        <div class="row two">
+          <label>저장소 <input id="ghRepo" type="text" placeholder="jiness38/AI-" autocomplete="off" spellcheck="false" /></label>
+          <label>Issue 번호 <input id="ghIssue" type="number" min="1" placeholder="1" /></label>
+        </div>
+        <label>GitHub 토큰 <span class="opt">(선택 · 이 브라우저에만 저장)</span>
+          <input id="ghToken" type="password" placeholder="ghp_… (비공개 저장소 읽기/댓글 쓰기)" autocomplete="off" spellcheck="false" />
+        </label>
+        <div class="row">
+          <button type="button" class="btn line" id="ghTest">연결 확인</button>
+          <button type="button" class="btn line" id="ghSync">지금 동기화</button>
+        </div>
+      </section>
+
+      <section class="field-group">
+        <h3>2 · AI 답장 <span class="tag">실시간</span></h3>
+        <p class="hint">키를 넣으면 비서들이 자기 역할·성격대로 실제로 답장합니다. 키는 <b>이 브라우저(localStorage)에만</b> 저장되고 서버로 보내지 않습니다.</p>
+        <div class="row two">
+          <label>제공자
+            <select id="aiProvider">
+              <option value="none">사용 안 함 (데모 답장)</option>
+              <option value="gemini">Google Gemini</option>
+              <option value="openai">OpenAI</option>
+              <option value="claude">Anthropic Claude</option>
+            </select>
+          </label>
+          <label>모델 <input id="aiModel" type="text" placeholder="gemini-2.5-flash" autocomplete="off" spellcheck="false" /></label>
+        </div>
+        <label>API 키 <input id="aiKey" type="password" placeholder="API 키" autocomplete="off" spellcheck="false" /></label>
+        <p class="hint subtle">Gemini 무료 티어: <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio → API 키</a> (카드 없이 발급). OpenAI·Claude 키는 각 콘솔에서 발급합니다.</p>
+        <div class="row">
+          <button type="button" class="btn line" id="aiTest">연결 확인</button>
+        </div>
+      </section>
+
+      <section class="field-group">
+        <h3>3 · 대화</h3>
+        <label class="check"><input type="checkbox" id="optAutoSync" /> GitHub 자동 동기화 (25초마다)</label>
+        <label class="check"><input type="checkbox" id="optAttendOnOpen" /> 접속하면 근무 중인 비서가 인사하기</label>
+        <div class="row">
+          <button type="button" class="btn line danger" id="resetChat">대화 초기화</button>
+        </div>
+      </section>
+    </div>
+
+    <footer class="modal-foot">
+      <button type="button" class="btn line" id="settingsCancel">닫기</button>
+      <button type="button" class="btn send" id="settingsSave">저장</button>
+    </footer>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
