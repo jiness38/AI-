@@ -281,10 +281,17 @@
   }
 
   function renderBubbles() {
+    // 최신 말풍선 2개 + 선택한 캐릭터만 보여 줘서 오피스가 복잡해지지 않게
+    const alive = Object.entries(state.bubbles)
+      .filter(([, b]) => b.until === 0 || b.until > Date.now())
+      .sort((a, b) => (b[1].at || 0) - (a[1].at || 0));
+    const allowed = new Set(alive.slice(0, 2).map(([k]) => k));
+    if (state.selected) allowed.add(state.selected);
+
     charLayer.querySelectorAll('.char').forEach((el) => {
       const key = el.dataset.key;
       const bubble = el.querySelector('.bubble');
-      const text = bubbleTextFor(key);
+      const text = allowed.has(key) ? bubbleTextFor(key) : null;
       if (!text) { bubble.classList.remove('show'); bubble.innerHTML = ''; return; }
       bubble.innerHTML = esc(text);
       bubble.classList.toggle('show', true);
@@ -305,7 +312,7 @@
   function renderBubblePositions() {
     charLayer.querySelectorAll('.char').forEach((el) => {
       const b = el.querySelector('.bubble');
-      if (b) b.style.maxWidth = `${Math.max(120, el.clientWidth * 1.7)}px`;
+      if (b) b.style.maxWidth = `${Math.round(Math.min(210, Math.max(140, el.clientWidth * 1.9)))}px`;
     });
   }
 
@@ -392,9 +399,10 @@
     if (!STATUS_LABEL[status]) return;
     state.statuses[key] = status;
     const c = CHAR_BY_KEY[key];
-    if (status === 'off') state.bubbles[key] = { text: '오늘은 퇴근했어요 🌙', until: Date.now() + 12000 };
-    else if (status === 'away') state.bubbles[key] = { text: '잠깐 자리 비웠어요', until: Date.now() + 12000 };
-    else state.bubbles[key] = { text: '자리로 돌아왔어요!', until: Date.now() + 9000 };
+    const now = Date.now();
+    if (status === 'off') state.bubbles[key] = { text: '오늘은 퇴근했어요 🌙', until: now + 12000, at: now };
+    else if (status === 'away') state.bubbles[key] = { text: '잠깐 자리 비웠어요', until: now + 12000, at: now };
+    else state.bubbles[key] = { text: '자리로 돌아왔어요!', until: now + 9000, at: now };
     renderChars();
     renderCounts();
     persist();
@@ -423,7 +431,7 @@
     state.messages.push(m);
     if (state.messages.length > MAX_MESSAGES) state.messages.splice(0, state.messages.length - MAX_MESSAGES);
     if (m.author && CHAR_BY_KEY[m.author] && m.kind === 'ai') {
-      state.bubbles[m.author] = { text: snippet(m.text, 44), until: Date.now() + 22000 };
+      state.bubbles[m.author] = { text: snippet(m.text, 34), until: Date.now() + 22000, at: Date.now() };
     }
     appendMessageNode(m);
     if (!opts.silent) scrollToBottom();
@@ -1025,8 +1033,8 @@
     ];
     state.messages = seed.map((m) => Object.assign({ id: uid() }, m));
     state.bubbles = {
-      moromong: { text: '채널 새 글 올리는 중', until: 0 },
-      keyring: { text: '새 체험단 공고 확인 중', until: 0 }
+      moromong: { text: '채널 새 글 올리는 중', until: 0, at: 2 },
+      keyring: { text: '새 체험단 공고 확인 중', until: 0, at: 1 }
     };
   }
 
